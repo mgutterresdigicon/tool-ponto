@@ -68,7 +68,6 @@ h1 { text-align: center; margin-bottom: 10px; color: #00d4ff; }
 .btn-reset-settings { flex: 1; padding: 10px; background: #636e72; color: #fff; border: none; border-radius: 4px; font-size: 14px; cursor: pointer; }
 .btn-reset-settings:hover { background: #535c61; }
 
-.btn-toggle-export { display: inline-block; }
 .btn-refresh { display: none; opacity: .6; font-size: 12px; background: none; border: none; cursor: pointer; }
 .btn-refresh.pulse { animation: pulse-update 1.5s infinite; opacity: 1; border-radius: 4px; }
 @keyframes pulse-update {
@@ -76,8 +75,31 @@ h1 { text-align: center; margin-bottom: 10px; color: #00d4ff; }
   50% { box-shadow: 0 0 12px 4px rgba(46, 204, 113, 0.8); }
 }
 .sticky-buttons { display: flex; gap: 8px; justify-content: center; width: 100%; }
-.sticky-buttons button { padding: 6px 12px; border-radius: 4px; border: 1px solid #444; background: #0f3460; color: #e0e0e0; font-size: 14px; cursor: pointer; }
+.sticky-buttons button { padding: 6px 12px; border-radius: 4px; border: 1px solid #444; background: #0f3460; color: #e0e0e0; font-size: 14px; cursor: pointer; transition: background .15s, transform .1s, box-shadow .15s; }
 .sticky-buttons button:hover { background: #1a5276; }
+.sticky-buttons button:active { transform: scale(.94); }
+
+/* Botão Registrar — animação de press e cooldown */
+#btn-registrar { background: #27ae60 !important; border-color: #1e8449 !important; transition: background .15s, transform .1s, box-shadow .15s, opacity .2s !important; }
+#btn-registrar:hover:not(:disabled) { background: #219a52 !important; }
+#btn-registrar:active:not(:disabled) { transform: scale(.92) !important; }
+#btn-registrar.registering { animation: btn-press .35s ease; }
+#btn-registrar:disabled { opacity: .5; cursor: not-allowed; }
+#btn-registrar.cooldown { background: #1e5c38 !important; border-color: #145a32 !important; }
+@keyframes btn-press {
+  0%   { transform: scale(1); box-shadow: 0 0 0 0 rgba(39,174,96,.7); }
+  30%  { transform: scale(.90); box-shadow: 0 0 0 6px rgba(39,174,96,.3); }
+  70%  { transform: scale(1.04); box-shadow: 0 0 0 10px rgba(39,174,96,0); }
+  100% { transform: scale(1); box-shadow: none; }
+}
+
+/* Botão Mostrar linhas — estado ativo */
+#btn-toggle-dias,
+#btn-toggle-export,
+#btn-bonus-comp { transition: background .2s, border-color .2s, color .2s; }
+#btn-toggle-dias.active,
+#btn-toggle-export.active,
+#btn-bonus-comp.active { background: #1a5276 !important; border-color: #00d4ff !important; color: #00d4ff !important; box-shadow: inset 0 0 0 1px #00d4ff; }
 .group.group-export { display: none !important; }
 .group.group-export.show { display: flex !important; }
 

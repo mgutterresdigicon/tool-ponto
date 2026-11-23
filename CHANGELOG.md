@@ -7,6 +7,14 @@ e este projeto segue o [versionamento semântico](https://semver.org/lang/pt-BR/
 
 ## [Não publicado]
 
+## [2.5.3] - 2026-10-01
+
+### Adicionado
+
+- Botão **Registrar**: animação de press (scale + ripple verde) ao acionar; cooldown visual de 60s após o registro mostrando a contagem regressiva `(59s… 1s)`, prevenindo registros duplicados no mesmo minuto.
+- Botão **Mostrar linhas**: estado visual on/off — borda e texto em `#00d4ff` quando ativo, voltando ao estilo padrão ao desativar.
+- Transição suave (`transition`) em todos os botões da barra de ações.
+
 ## [2.5.2] - 2026-10-01
 
 ### Corrigido

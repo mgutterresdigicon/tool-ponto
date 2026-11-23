@@ -73,13 +73,13 @@
     <div class="group">
       <label for="cargaDia">Carga/Dia:</label>
       <input type="time" id="cargaDia" value="08:48" style="width:110px">
-      <button onclick="toggleBonusComp()" title="Mostrar/ocultar colunas Bônus e Compensação">±Bônus/Comp</button>
+      <button id="btn-bonus-comp" onclick="toggleBonusComp()" title="Mostrar/ocultar colunas Bônus e Compensação">±Bônus/Comp</button>
     </div>
     <div class="sticky-buttons">
-      <button onclick="registrarPonto()" style="background:#27ae60" title="Registrar hora atual no próximo campo disponível">⏱ Registrar</button>
+      <button id="btn-registrar" onclick="registrarPonto()" style="background:#27ae60" title="Registrar hora atual no próximo campo disponível">⏱ Registrar</button>
       <button onclick="salvar()" title="Salvar todos os dados no servidor">💾 Salvar</button>
-      <button onclick="toggleDias()" title="Mostrar/ocultar dias anteriores">📋 Mostrar linhas</button>
-      <button class="btn-toggle-export" onclick="document.querySelector('.group-export').classList.toggle('show')" title="Opções de exportação">📁</button>
+      <button id="btn-toggle-dias" onclick="toggleDias()" title="Mostrar/ocultar dias anteriores">📋 Mostrar linhas</button>
+      <button id="btn-toggle-export" class="btn-toggle-export" onclick="toggleExport()" title="Opções de exportação">📁</button>
       <button onclick="openSettings()" title="Configurações de notificações">⚙️</button>
     </div>
     <div class="group group-export">

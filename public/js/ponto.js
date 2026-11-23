@@ -247,6 +247,8 @@ let _showAllDays = false;
 window.toggleDias = function() {
   _showAllDays = !_showAllDays;
   applyDaysFilter();
+  const btn = document.getElementById('btn-toggle-dias');
+  if (btn) btn.classList.toggle('active', _showAllDays);
 };
 
 // ─── Remover Linha ───
@@ -262,7 +264,20 @@ window.removerLinha = async function(tr) {
 };
 
 // ─── Registrar Ponto ───
+let _registrarCooldownUntil = 0;
 window.registrarPonto = async function() {
+  const btn = document.getElementById('btn-registrar');
+
+  // Cooldown: bloqueia por 60s após o último registro para evitar duplicatas no mesmo minuto
+  if (Date.now() < _registrarCooldownUntil) return;
+
+  // Animação de press
+  if (btn) {
+    btn.classList.add('registering');
+    btn.disabled = true;
+    btn.addEventListener('animationend', () => btn.classList.remove('registering'), { once: true });
+  }
+
   const now = new Date();
   const dia = String(now.getDate());
   const hora = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
@@ -275,6 +290,7 @@ window.registrarPonto = async function() {
   });
 
   if (!tr) {
+    if (btn) btn.disabled = false;
     modal('⚠ Aviso', 'Dia ' + dia + ' não encontrado na tabela.');
     return;
   }
@@ -296,16 +312,41 @@ window.registrarPonto = async function() {
   }
 
   if (!campo) {
+    if (btn) btn.disabled = false;
     modal('⚠ Aviso', 'Todos os campos do dia ' + dia + ' já estão preenchidos.');
     return;
   }
 
-  campo.value = hora;
-  campo.dispatchEvent(new Event('input'));
+  try {
+    campo.value = hora;
+    campo.dispatchEvent(new Event('input'));
 
-  // Salvar automaticamente e verificar notificações
-  await salvar();
-  checkNotifications();
+    // Salvar automaticamente e verificar notificações
+    await salvar();
+    checkNotifications();
+
+    // Ativar cooldown de 60s e atualizar visual do botão
+    _registrarCooldownUntil = Date.now() + 60_000;
+    if (btn) {
+      btn.classList.add('cooldown');
+      const remaining = document.createElement('span');
+      remaining.id = 'btn-registrar-countdown';
+      remaining.style.cssText = 'font-size:11px;opacity:.8;margin-left:4px';
+      btn.appendChild(remaining);
+      let secs = 60;
+      const tick = setInterval(() => {
+        secs--;
+        if (remaining.isConnected) remaining.textContent = `(${secs}s)`;
+        if (secs <= 0) {
+          clearInterval(tick);
+          btn.classList.remove('cooldown');
+          remaining.remove();
+        }
+      }, 1000);
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 };
 
 // ─── Salvar / Carregar ───
@@ -503,9 +544,19 @@ window.importJSON = function(event) {
 
 // ─── Controles ───
 window.toggleBonusComp = function() {
-  document.querySelectorAll('.col-bc').forEach(el => {
-    el.style.display = el.style.display === '' ? 'table-cell' : '';
-  });
+  const cols = document.querySelectorAll('.col-bc');
+  const isShowing = cols[0]?.style.display === 'table-cell';
+  cols.forEach(el => { el.style.display = isShowing ? '' : 'table-cell'; });
+  const btn = document.getElementById('btn-bonus-comp');
+  if (btn) btn.classList.toggle('active', !isShowing);
+};
+
+window.toggleExport = function() {
+  const group = document.querySelector('.group-export');
+  const isShowing = group.classList.contains('show');
+  group.classList.toggle('show', !isShowing);
+  const btn = document.getElementById('btn-toggle-export');
+  if (btn) btn.classList.toggle('active', !isShowing);
 };
 
 window.editarPeriodo = async function() {
