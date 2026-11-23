@@ -7,6 +7,13 @@ e este projeto segue o [versionamento semântico](https://semver.org/lang/pt-BR/
 
 ## [Não publicado]
 
+## [2.5.1] - 2026-10-01
+
+### Corrigido
+
+- `calcHe` no backend usava `new Date()` (UTC do servidor) em vez do horário BRT já calculado, causando offset de 3h no cálculo de HE para turnos abertos.
+- `checkHeZero` / `checkHeAcumZero`: removida tolerância de ±5min redundante; `calcHe` já retorna `0` quando `|diff| < 6min`, então a comparação `heNow === 0` é o critério correto. A tolerância anterior fazia disparar com até −3:05 de HE.
+
 ## [2.5.0] - 2026-10-01
 
 ### Adicionado
