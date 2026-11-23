@@ -198,15 +198,14 @@ function checkMinInterval(t, cfg, ms, fired) {
 }
 
 // Calcula HE de uma linha (mesmo critério do frontend: tolerância de 6 min)
-function calcHe(row, baseCarga) {
+// nowBRT é passado de fora para evitar recalcular timezone e garantir consistência.
+function calcHe(row, baseCarga, nowM) {
   if (!row) return null;
   const bonus = timeToMin(row[1]) || 0;
   const comp  = timeToMin(row[3]) || 0;
   const carga = Math.abs(baseCarga - bonus + comp);
   const t     = rowToTimes(row);
   if (t.e1 == null) return null;
-  const now = new Date();
-  const nowM = now.getHours() * 60 + now.getMinutes();
   const s1c = t.s1 ?? (t.e1 != null ? nowM : null);
   const s2c = t.s2 ?? (t.e2 != null ? nowM : null);
   const s3c = t.s3 ?? (t.e3 != null ? nowM : null);
@@ -219,10 +218,10 @@ function calcHe(row, baseCarga) {
 }
 
 // Calcula sumHE acumulado de todas as linhas do período (igual ao updateSummary do frontend)
-function calcSumHE(rows, baseCarga) {
+function calcSumHE(rows, baseCarga, nowM) {
   let sumHE = 0;
   for (const row of rows) {
-    const he = calcHe(row, baseCarga);
+    const he = calcHe(row, baseCarga, nowM);
     if (he != null) sumHE += he;
   }
   return sumHE;
@@ -231,13 +230,13 @@ function calcSumHE(rows, baseCarga) {
 // HE diária zerando — dispara na transição de sinal (positivo→zero ou negativo→zero).
 // fired contém he_zero_prev_sign (sinal anterior persistido) e he_zero_fired (já disparou hoje).
 // Retorna array de notificações a disparar + atualização de campos no fired.
+// Nota: calcHe já aplica tolerância de 6 min — heNow===0 significa exatamente "zerado".
 function checkHeZero(heNow, cfg, fired, newFired) {
   if (!cfg.he_zero_enabled) return [];
   if (heNow == null) return [];
 
-  const TOL    = 5;
-  const isZero = Math.abs(heNow) <= TOL;
-  const curSign = heNow > TOL ? 1 : (heNow < -TOL ? -1 : 0);
+  const isZero  = heNow === 0;
+  const curSign = heNow > 0 ? 1 : (heNow < 0 ? -1 : 0);
 
   if (!isZero) {
     // Atualizar sinal anterior quando não é zero
@@ -259,9 +258,8 @@ function checkHeAcumZero(heAcumNow, cfg, fired, newFired) {
   if (!cfg.he_acum_zero_enabled) return [];
   if (heAcumNow == null) return [];
 
-  const TOL    = 5;
-  const isZero = Math.abs(heAcumNow) <= TOL;
-  const curSign = heAcumNow > TOL ? 1 : (heAcumNow < -TOL ? -1 : 0);
+  const isZero  = heAcumNow === 0;
+  const curSign = heAcumNow > 0 ? 1 : (heAcumNow < 0 ? -1 : 0);
 
   if (!isZero) {
     if (fired['he_acum_zero_prev_sign'] !== curSign) newFired['he_acum_zero_prev_sign'] = curSign;
@@ -369,8 +367,8 @@ exports.checkNotifications = onSchedule({
       const baseCarga = timeToMin(
         settingsSnap.exists ? (settingsSnap.data().cargaDia || '08:48') : '08:48'
       ) ?? 528;
-      const heNow     = row ? calcHe(row, baseCarga) : null;
-      const heAcumNow = calcSumHE(rows, baseCarga);
+      const heNow     = row ? calcHe(row, baseCarga, now) : null;
+      const heAcumNow = calcSumHE(rows, baseCarga, now);
 
       const heZeroItems     = checkHeZero(heNow, cfg, fired, newFired);
       const heAcumZeroItems = checkHeAcumZero(heAcumNow, cfg, fired, newFired);

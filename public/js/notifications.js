@@ -275,31 +275,27 @@ function checkMinInterval(times, cfg, dateKey) {
 
 // HE diária zerando — dispara quando o HE do dia cruza zero (positivo→zero ou negativo→zero).
 // Deduplicação: armazena o sinal anterior. Só dispara uma vez por transição de sinal por dia.
-// heNow: valor em minutos calculado da linha de hoje (pode ser null se turno não concluído).
+// heNow: valor retornado por calcHe — já inclui tolerância de 6 min; heNow===0 = zerado.
 function checkHeZero(heNow, cfg, dateKey) {
   if (!cfg.he_zero_enabled) return;
   if (heNow == null) return;
 
-  // heNow dentro da tolerância de ±5 min é considerado "zero"
-  const TOL = 5;
-  const isZero = Math.abs(heNow) <= TOL;
+  const isZero  = heNow === 0;
+  const curSign = heNow > 0 ? 1 : (heNow < 0 ? -1 : 0);
+
+  const sigKey = `${dateKey}_he_zero_prev_sign`;
+
   if (!isZero) {
-    // Atualizar sinal anterior quando não é zero (para detectar a próxima transição)
-    const sigKey = `${dateKey}_he_zero_prev_sign`;
     const prevSign = _firedToday.get(sigKey);
-    const curSign  = heNow > 0 ? 1 : -1;
     if (prevSign !== curSign) markFired(sigKey, curSign);
     return;
   }
 
-  const sigKey     = `${dateKey}_he_zero_prev_sign`;
-  const firedKey   = `${dateKey}_he_zero_fired`;
-  const prevSign   = _firedToday.get(sigKey);
+  const firedKey    = `${dateKey}_he_zero_fired`;
+  const prevSign    = _firedToday.get(sigKey);
   const alreadyDone = _firedToday.get(firedKey);
 
-  // Só dispara se havia sinal definido antes (evita disparar no início do dia com he=0)
-  // e se ainda não disparou para esta transição
-  if (prevSign == null || alreadyDone) return;
+  if (prevSign == null || prevSign === 0 || alreadyDone) return;
 
   const dir = prevSign > 0 ? 'positivas' : 'negativas';
   send('⚖️ HE Diária Zerada', `As horas extras do dia zeraram (vinham ${dir}).`, `${dateKey}_he_zero`);
@@ -312,22 +308,22 @@ function checkHeAcumZero(heAcumNow, cfg, dateKey) {
   if (!cfg.he_acum_zero_enabled) return;
   if (heAcumNow == null) return;
 
-  const TOL    = 5;
-  const isZero = Math.abs(heAcumNow) <= TOL;
+  const isZero  = heAcumNow === 0;
+  const curSign = heAcumNow > 0 ? 1 : (heAcumNow < 0 ? -1 : 0);
+
+  const sigKey = `${dateKey}_he_acum_zero_prev_sign`;
+
   if (!isZero) {
-    const sigKey  = `${dateKey}_he_acum_zero_prev_sign`;
     const prevSign = _firedToday.get(sigKey);
-    const curSign  = heAcumNow > 0 ? 1 : -1;
     if (prevSign !== curSign) markFired(sigKey, curSign);
     return;
   }
 
-  const sigKey     = `${dateKey}_he_acum_zero_prev_sign`;
-  const firedKey   = `${dateKey}_he_acum_zero_fired`;
-  const prevSign   = _firedToday.get(sigKey);
+  const firedKey    = `${dateKey}_he_acum_zero_fired`;
+  const prevSign    = _firedToday.get(sigKey);
   const alreadyDone = _firedToday.get(firedKey);
 
-  if (prevSign == null || alreadyDone) return;
+  if (prevSign == null || prevSign === 0 || alreadyDone) return;
 
   const dir = prevSign > 0 ? 'positivas' : 'negativas';
   send('⚖️ HE Acumulada Zerada', `O saldo acumulado de horas extras zerou (vinha ${dir}).`, `${dateKey}_he_acum_zero`);
