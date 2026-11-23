@@ -7,6 +7,12 @@ e este projeto segue o [versionamento semântico](https://semver.org/lang/pt-BR/
 
 ## [Não publicado]
 
+## [2.5.2] - 2026-10-01
+
+### Corrigido
+
+- Modal de configurações de notificações: botão ✕ agora fica fixo no topo durante o scroll. O conteúdo foi envolvido em `.settings-modal-body` com `overflow-y: auto`, enquanto o header usa `position: sticky` e o modal em si não rola mais.
+
 ## [2.5.1] - 2026-10-01
 
 ### Corrigido
