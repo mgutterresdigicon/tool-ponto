@@ -36,17 +36,14 @@ tool-ponto/
 ### Firestore — `pontos/{uid}/periodos/{ano_mes}`
 ```js
 {
-  rows: [
-    [dia, bonus, carga, comp, e1, s1, e2, s2, e3?, s3?],
-    // ... uma entrada por dia
-  ]
+  data: "[[dia, bonus, carga, comp, e1, s1, e2, s2, e3?, s3?], ...]",  // string JSON (Firestore não aceita arrays aninhados)
+  cargaDia: "08:48"  // carga/dia do período; ausente = herda do período anterior
 }
 ```
 
 ### Firestore — `config/{uid}/data/ponto_settings`
 ```js
 {
-  cargaDia: "08:48",
   periodos: {
     "05": { label: "16/05 - 15/06", ini: 16, fim: 15 },
     // ... períodos customizados

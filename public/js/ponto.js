@@ -1,4 +1,4 @@
-import { savePeriodo, loadPeriodoData, listenPeriodo, saveSettings, loadSettings, savePeriodoConfig, loadPeriodoConfigs, saveNotificationSettings } from "./storage.js";
+import { savePeriodo, loadPeriodoData, listenPeriodo, saveSettings, loadSettings, savePeriodoConfig, loadPeriodoConfigs, saveNotificationSettings, getCargaHerdada, saveCargaLocal, getCargaLocal } from "./storage.js";
 import { checkNotifications, requestNotificationPermission } from "./notifications.js";
 import { modal } from "./modal.js";
 
@@ -363,15 +363,20 @@ window.salvar = async function() {
     data.push(row);
   });
   localStorage.setItem(`ponto${ano}_${periodo}`, JSON.stringify(data));
+  // A carga da tela pertence ao período selecionado
+  const cargaAtual = document.getElementById('cargaDia').value;
+  saveCargaLocal(ano, periodo, cargaAtual);
   // Salvar todos os períodos de todos os anos no Firestore
   try {
     window._saving = true;
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
+    const chaves = [];
+    for (let i = 0; i < localStorage.length; i++) chaves.push(localStorage.key(i));
+    for (const k of chaves) {
       const match = k.match(/^ponto(\d{4})_(\d{2})$/);
       if (match) {
         const rows = JSON.parse(localStorage.getItem(k));
-        await savePeriodo(match[1], match[2], rows);
+        // Outros períodos mantêm a carga que já tinham (undefined = preserva no Firestore)
+        await savePeriodo(match[1], match[2], rows, getCargaLocal(match[1], match[2]) || undefined);
       }
     }
     window._saving = false;
@@ -386,7 +391,11 @@ export async function loadPeriodo() {
   const sel = document.getElementById('selPeriodo').value;
   const ano = document.getElementById('anoCtrl').value;
   tbody.innerHTML = '';
-  const data = await loadPeriodoData(ano, sel);
+  const saved = await loadPeriodoData(ano, sel);
+  // Carga do período: a salva nele, ou herdada do período anterior
+  const cargaInput = document.getElementById('cargaDia');
+  cargaInput.value = (saved && saved.cargaDia) || await getCargaHerdada(ano, sel);
+  const data = saved && saved.rows;
   if (data) {
     renderRows(data);
   } else {
@@ -409,9 +418,10 @@ export async function loadPeriodo() {
     }
   }
   // Escutar mudanças em tempo real
-  listenPeriodo(ano, sel, (newData) => {
+  listenPeriodo(ano, sel, (newData, newCarga) => {
     if (!window._saving) {
       tbody.innerHTML = '';
+      if (newCarga) document.getElementById('cargaDia').value = newCarga;
       renderRows(newData);
       ensureToday();
       applyDaysFilter();
@@ -511,8 +521,11 @@ window.exportJSON = function() {
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
     if (k.startsWith(key)) allData[k] = JSON.parse(localStorage.getItem(k));
+    // Carga/dia de cada período (ex.: "pontoCarga2026_05": "08:48")
+    if (k.startsWith(`pontoCarga${ano}_`)) allData[k] = localStorage.getItem(k);
   }
   const periodo = document.getElementById('selPeriodo').value;
+  allData[`pontoCarga${ano}_${periodo}`] = document.getElementById('cargaDia').value;
   const cur = [];
   tbody.querySelectorAll('tr').forEach(tr => {
     const vals = Array.from(tr.querySelectorAll('input[type="text"]')).map(i => i.value).slice(0, 8);
@@ -534,8 +547,17 @@ window.importJSON = function(event) {
   const reader = new FileReader();
   reader.onload = function(e) {
     const data = JSON.parse(e.target.result);
-    for (const [k, v] of Object.entries(data)) localStorage.setItem(k, JSON.stringify(v));
-    modal('✔ Importado', Object.keys(data).length + ' período(s) restaurados.');
+    let periodos = 0;
+    for (const [k, v] of Object.entries(data)) {
+      if (/^ponto\d{4}_\d{2}$/.test(k) && Array.isArray(v)) {
+        localStorage.setItem(k, JSON.stringify(v));
+        periodos++;
+      } else if (/^pontoCarga\d{4}_\d{2}$/.test(k) && /^\d{2}:\d{2}$/.test(v)) {
+        // Backups antigos não têm carga; quando têm, ela é guardada como texto puro
+        localStorage.setItem(k, v);
+      }
+    }
+    modal('✔ Importado', periodos + ' período(s) restaurados.');
     loadPeriodo();
   };
   reader.readAsText(file);
@@ -636,7 +658,13 @@ window.editarPeriodo = async function() {
 // ─── Init ───
 document.getElementById('btnExport').addEventListener('click', exportCSV);
 document.getElementById('selPeriodo').addEventListener('change', loadPeriodo);
-document.getElementById('cargaDia').addEventListener('input', () => tbody.querySelectorAll('tr').forEach(calcRow));
+document.getElementById('cargaDia').addEventListener('input', function() {
+  // Guarda a carga no período selecionado (vai ao Firestore ao salvar)
+  const ano = document.getElementById('anoCtrl').value;
+  const periodo = document.getElementById('selPeriodo').value;
+  if (this.value) saveCargaLocal(ano, periodo, this.value);
+  tbody.querySelectorAll('tr').forEach(calcRow);
+});
 document.getElementById('anoCtrl').addEventListener('change', function() {
   const now = new Date();
   const sel = document.getElementById('selPeriodo');

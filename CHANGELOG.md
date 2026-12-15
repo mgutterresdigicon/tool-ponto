@@ -7,6 +7,19 @@ e este projeto segue o [versionamento semântico](https://semver.org/lang/pt-BR/
 
 ## [Não publicado]
 
+## [2.6.0] - 2026-12-15
+
+### Adicionado
+
+- Carga horária/dia por período: o campo "Carga/Dia" agora pertence ao período selecionado e é salvo em `cargaDia` no documento `pontos/{uid}/periodos/{ano_mes}`, junto às linhas. Alterar a carga de um período não afeta os totais nem a HE Acum. dos outros.
+- Herança de carga: um período sem carga salva herda a do período anterior mais recente que tenha uma (até 12 para trás, atravessando o ano) ou 08:48 se não houver nenhuma. A herança só é gravada ao clicar em Salvar.
+- Backup JSON inclui a carga de cada período (chaves `pontoCargaAAAA_MM`, ex.: `"pontoCarga2026_05": "08:48"`). Backups antigos, sem carga, continuam importando normalmente.
+
+### Modificado
+
+- Importar JSON passou a validar as chaves: só importa `pontoAAAA_MM` (lista de linhas) e `pontoCargaAAAA_MM` (formato `HH:MM`); chaves desconhecidas são ignoradas.
+- Salvar grava com `merge`, preservando a carga já gravada nos períodos que não foram abertos na sessão.
+
 ## [2.5.3] - 2026-10-01
 
 ### Adicionado
@@ -254,7 +267,8 @@ e este projeto segue o [versionamento semântico](https://semver.org/lang/pt-BR/
 - Armazenamento em localStorage
 - Exportação CSV
 
-[Não publicado]: https://github.com/mgutterresdigicon/tool-ponto/compare/v2.2.3...HEAD
+[Não publicado]: https://github.com/mgutterresdigicon/tool-ponto/compare/v2.6.0...HEAD
+[2.6.0]: https://github.com/mgutterresdigicon/tool-ponto/releases/tag/v2.6.0
 [2.2.3]: https://github.com/mgutterresdigicon/tool-ponto/compare/v2.2.2...v2.2.3
 [2.2.2]: https://github.com/mgutterresdigicon/tool-ponto/compare/v2.2.1...v2.2.2
 [2.2.1]: https://github.com/mgutterresdigicon/tool-ponto/compare/v2.2.0...v2.2.1

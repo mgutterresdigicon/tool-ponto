@@ -166,9 +166,10 @@ FIREBASE_PROJECT_ID=tool-ponto node ./tools/seed-data.js tools/backup-firestore-
 | 📊 Cálculos | Total, Azure (decimal), Hora-Extra com tolerância 6min |
 | 🕐 Tempo real | Usa hora atual como saída provisória, atualiza a cada minuto |
 | 🔄 Sync | Sincronização em tempo real entre dispositivos via Firestore |
-| 💾 Configurações | Carga horária, períodos e preferências salvas por usuário no Firestore |
+| 💾 Configurações | Períodos e preferências salvas por usuário no Firestore |
+| ⚖️ Carga por período | Cada período guarda sua carga/dia; um período novo herda a do período anterior (padrão 08:48) |
 | 🔔 Notificações | 5 regras configuráveis via Service Worker (Chrome/Edge/Firefox) |
-| 📁 Backup JSON | Exporta/importa todos os períodos |
+| 📁 Backup JSON | Exporta/importa os períodos do ano, incluindo a carga/dia de cada um |
 | 📄 CSV | Exporta período atual para Excel |
 
 ### Notificações do sistema

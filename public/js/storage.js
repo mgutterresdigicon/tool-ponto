@@ -3,29 +3,73 @@ import { db } from "./firebase-config.js";
 import { state } from "./state.js";
 
 function getKey(ano, periodo) { return `${ano}_${periodo}`; }
+function cargaKey(ano, periodo) { return `pontoCarga${ano}_${periodo}`; }
+
+export const CARGA_PADRAO = '08:48';
 
 let activeListener = null;
 
-export async function savePeriodo(ano, periodo, rows) {
+// cargaDia é opcional: se omitida, o valor já gravado no documento é preservado (merge).
+export async function savePeriodo(ano, periodo, rows, cargaDia) {
   const uid = state.currentUser?.uid;
   localStorage.setItem(`ponto${ano}_${periodo}`, JSON.stringify(rows));
+  const payload = { data: JSON.stringify(rows) };
+  if (cargaDia) {
+    payload.cargaDia = cargaDia;
+    localStorage.setItem(cargaKey(ano, periodo), cargaDia);
+  }
   if (uid) {
-    await setDoc(doc(db, "pontos", uid, "periodos", getKey(ano, periodo)), { data: JSON.stringify(rows) });
+    await setDoc(doc(db, "pontos", uid, "periodos", getKey(ano, periodo)), payload, { merge: true });
   }
 }
 
+// Retorna { rows, cargaDia } ou null. cargaDia é null se o período nunca teve carga salva.
 export async function loadPeriodoData(ano, periodo) {
   const uid = state.currentUser?.uid;
   if (uid) {
     const snap = await getDoc(doc(db, "pontos", uid, "periodos", getKey(ano, periodo)));
     if (snap.exists()) {
-      const data = JSON.parse(snap.data().data);
-      localStorage.setItem(`ponto${ano}_${periodo}`, JSON.stringify(data));
-      return data;
+      const d = snap.data();
+      const rows = JSON.parse(d.data);
+      localStorage.setItem(`ponto${ano}_${periodo}`, JSON.stringify(rows));
+      if (d.cargaDia) localStorage.setItem(cargaKey(ano, periodo), d.cargaDia);
+      return { rows, cargaDia: d.cargaDia || null };
     }
   }
   const raw = localStorage.getItem(`ponto${ano}_${periodo}`);
-  return raw ? JSON.parse(raw) : null;
+  return raw ? { rows: JSON.parse(raw), cargaDia: localStorage.getItem(cargaKey(ano, periodo)) } : null;
+}
+
+// Carga salva de um período (localStorage, depois Firestore). null se não houver.
+async function getCargaSalva(ano, periodo) {
+  const local = localStorage.getItem(cargaKey(ano, periodo));
+  if (local) return local;
+  const uid = state.currentUser?.uid;
+  if (!uid) return null;
+  const snap = await getDoc(doc(db, "pontos", uid, "periodos", getKey(ano, periodo)));
+  const c = snap.exists() ? snap.data().cargaDia : null;
+  if (c) localStorage.setItem(cargaKey(ano, periodo), c);
+  return c || null;
+}
+
+// Herda a carga do período anterior mais recente que tenha uma salva (até 12 para trás).
+export async function getCargaHerdada(ano, periodo) {
+  let y = parseInt(ano), m = parseInt(periodo);
+  for (let i = 0; i < 12; i++) {
+    m--;
+    if (m < 1) { m = 12; y--; }
+    const c = await getCargaSalva(y, String(m).padStart(2, '0'));
+    if (c) return c;
+  }
+  return CARGA_PADRAO;
+}
+
+export function saveCargaLocal(ano, periodo, cargaDia) {
+  localStorage.setItem(cargaKey(ano, periodo), cargaDia);
+}
+
+export function getCargaLocal(ano, periodo) {
+  return localStorage.getItem(cargaKey(ano, periodo));
 }
 
 export function listenPeriodo(ano, periodo, onChange) {
@@ -34,9 +78,11 @@ export function listenPeriodo(ano, periodo, onChange) {
   if (!uid) return;
   activeListener = onSnapshot(doc(db, "pontos", uid, "periodos", getKey(ano, periodo)), (snap) => {
     if (snap.exists()) {
-      const data = JSON.parse(snap.data().data);
-      localStorage.setItem(`ponto${ano}_${periodo}`, JSON.stringify(data));
-      if (onChange) onChange(data);
+      const d = snap.data();
+      const rows = JSON.parse(d.data);
+      localStorage.setItem(`ponto${ano}_${periodo}`, JSON.stringify(rows));
+      if (d.cargaDia) localStorage.setItem(cargaKey(ano, periodo), d.cargaDia);
+      if (onChange) onChange(rows, d.cargaDia || null);
     }
   });
 }
